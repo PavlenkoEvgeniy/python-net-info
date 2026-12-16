@@ -2,7 +2,7 @@
   <img src="assets/icon.png" alt="Net Info icon" width="128">
 </p>
 
-# Net Info 0.1.0
+# Net Info
 
 A read-only desktop utility that shows the network state of your computer in one
 window and saves a complete plain-text report. Built with Python and Tkinter.
