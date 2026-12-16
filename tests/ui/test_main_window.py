@@ -542,3 +542,12 @@ def test_native_menubar_on_windows_and_macos(tk_root, monkeypatch):
     assert window._file_menu.entrycget(0, "state") == "disabled"
     assert window._menubar.entrycget(0, "label") == tr("menu.file")
     window.close()
+
+
+def test_embedded_menubar_fallback(tk_root, monkeypatch):
+    monkeypatch.setattr(mw, "uses_native_menubar", lambda: False)
+    window = make_window(tk_root)
+    assert not window._native_menu
+    assert not tk_root.cget("menu")
+    assert window._menubar.winfo_exists()
+    window.close()
