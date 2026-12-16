@@ -2,42 +2,42 @@
   <img src="assets/icon.png" alt="Net Info icon" width="128">
 </p>
 
-# Net Info
+# 🌐 Net Info
 
 A read-only desktop utility that shows the network state of your computer in one
 window and saves a complete plain-text report. Built with Python and Tkinter.
 
-## Screenshot
+## ✨ Features
 
-<p align="center">
-  <img src="assets/screenshot.png" alt="Net Info main window on the Connections tab" width="1000">
-</p>
-
-## Features
-
-- **Interfaces** — name, MAC, MTU, up/running state, speed, duplex, flags, IPv4 and
+- 🌐 **Interfaces** — name, MAC, MTU, up/running state, speed, duplex, flags, IPv4 and
   IPv6 addresses with prefix lengths, masks, and broadcast addresses
-- **Connections** — protocol, local and remote endpoints, state, PID, and process name
-- **Listening sockets** — TCP/UDP sockets waiting for traffic
-- **Routes** — destination, gateway, interface, metric, flags, and address family
-- **DNS** — configured servers and search domains
-- **Neighbors** — ARP/neighbour table entries
-- **Wi-Fi** — the current Wi-Fi link (SSID, signal, BSSID) when the OS exposes it
-- **Traffic** — per-interface bytes, packets, errors, and drops
-- **Sortable tables** — click any column heading to sort, click again to reverse
-- **Background refresh** — startup snapshot plus Refresh / F5 without freezing the UI
-- **TXT report** — save the complete snapshot as one UTF-8 text file
-- **Interface languages** — English and Russian, chosen from the OS locale on first
+- 🔌 **Connections** — protocol, local and remote endpoints, state, PID, and process name
+- 👂 **Listening sockets** — TCP/UDP sockets waiting for traffic
+- 🧭 **Routes** — destination, gateway, interface, metric, flags, and address family
+- 🧾 **DNS** — configured servers and search domains
+- 🏘️ **Neighbors** — ARP/neighbour table entries
+- 📶 **Wi-Fi** — the current Wi-Fi link (SSID, signal, BSSID) when the OS exposes it
+- 📊 **Traffic** — per-interface bytes, packets, errors, and drops
+- ↕️ **Sortable tables** — click any column heading to sort, click again to reverse
+- 🔄 **Background refresh** — startup snapshot plus Refresh / F5 without freezing the UI
+- 💾 **TXT report** — save the complete snapshot as one UTF-8 text file
+- 🌍 **Interface languages** — English and Russian, chosen from the OS locale on first
   launch and switchable under File → Language (applies after restart)
-- **About dialog** and **update check** matching the sibling
+- ℹ️ **About dialog** and **update check** matching the sibling
   `python-image-manipulator` project
-- **Installers** for Linux (`.deb`, `.rpm`), Windows (`setup.exe`), and macOS (`.dmg`)
+- 📦 **Installers** for Linux (`.deb`, `.rpm`), Windows (`setup.exe`), and macOS (`.dmg`)
 
 Collection is read-only: Net Info never changes network configuration and never asks
 for administrator privileges. If a section needs privileges or an OS tool is missing,
 that section is empty and a note appears in the Summary tab and in the report.
 
-## Download
+## 🖼️ Screenshot
+
+<p align="center">
+  <img src="assets/screenshot.png" alt="Net Info main window on the Connections tab" width="1000">
+</p>
+
+## 📦 Download
 
 Installers are published with every release:
 
@@ -59,7 +59,7 @@ The installers are **unsigned**. Windows SmartScreen and macOS Gatekeeper may wa
 on macOS, right-click the app and choose **Open** the first time. The application
 itself runs without administrator rights after installation.
 
-## Installation from Source
+## 📥 Installation from Source
 
 ```bash
 git clone https://github.com/PavlenkoEvgeniy/python-net-info.git
@@ -73,7 +73,7 @@ pip install -e ".[dev]"
 Runtime dependency: `psutil>=5.9` plus the standard library and Tkinter. `Pillow` is a
 development-only dependency used to generate the icon.
 
-## Running
+## 🚀 Running
 
 ```bash
 python main.py
@@ -96,14 +96,14 @@ net-info
 5. Choose **File → Save as TXT…** (or Ctrl+S) to save the complete report. The default
    filename is `net-info-<hostname>-<YYYYMMDD-HHMMSS>.txt`.
 
-## TXT Report
+## 📝 TXT Report
 
 The report starts with the application version, capture time, host name, and OS, then
 contains every section in fixed order: Interfaces, Connections, Listening, Routes,
 DNS, Neighbors, Wi-Fi, Traffic, and Notes. Empty sections say `(none)`. Files are
 written as UTF-8 with LF line endings.
 
-## Update Check
+## 🔄 Update Check
 
 When enabled (the default), the application asks the GitHub Releases API at every
 startup whether a newer version exists. Only public release metadata is read — no
@@ -116,7 +116,7 @@ Turn the automatic check off under **Help → Check for Updates Automatically**.
 **Help → Check for Updates…** runs a check on demand even when automatic checking is
 off. Automatic failures are silent; manual failures and "no updates" results are shown.
 
-## Settings
+## ⚙️ Settings
 
 Preferences are stored in `settings.json` under the platform config directory:
 
@@ -128,7 +128,7 @@ The file holds `language` (`en`, `ru`, or `null` to follow the OS locale) and
 `check_updates` (boolean). A corrupt file is ignored, invalid fields fall back to their
 defaults, and writes are atomic.
 
-## Architecture
+## 🏗️ Architecture
 
 The package follows a layered DDD structure in `src/net_info`:
 
@@ -150,10 +150,10 @@ infrastructure ───┼──► application ──► domain
   and the composition root (`net_info/app.py`).
 
 See `GLOSSARY.md`, `docs/adr/`, and `openspec/` for domain vocabulary, decisions, and
-specifications. `openspec/changes/add-network-inventory-app/` is the change that created
-the application.
+specifications. `openspec/changes/archive/2026-12-16-add-network-inventory-app/` is the
+change that created the application.
 
-## Development
+## 🧪 Development
 
 ```bash
 make test          # pytest with 100% branch-coverage gate
@@ -173,6 +173,11 @@ only those installers.
 The version lives in `src/net_info/__init__.py`, `net_info.config.AppConfig.version`,
 and `pyproject.toml`; `tests/test_version.py` fails if they disagree.
 
-## License
+## ℹ️ About
 
-MIT — see `LICENSE.md`.
+- **Version:** 0.1.0
+- **License:** MIT
+- **Author:** Pavlenko Evgeniy
+- **Email:** [pavlenkoevgeniy85@gmail.com](mailto:pavlenkoevgeniy85@gmail.com)
+
+Copyright © 2026

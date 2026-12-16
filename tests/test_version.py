@@ -21,7 +21,7 @@ def test_version_is_consistent():
 
 def test_readme_mentions_current_version():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert f"Net Info {__version__}" in readme
+    assert f"**Version:** {__version__}" in readme
 
 
 def test_metadata():
