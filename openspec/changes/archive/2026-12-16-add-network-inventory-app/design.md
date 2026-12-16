@@ -62,7 +62,7 @@ infrastructure ───┼──► application ──► domain
   `CheckForUpdates`). It imports `domain/`.
 - `infrastructure/` implements ports: psutil/OS collectors and parsers, file report
   writer, GitHub release feed, platform detection, settings store, browser opener.
-- `ui/` is the Tkinter adapter and composition root (`ui/app.py`). Widgets never perform
+- `ui/` is the Tkinter adapter and composition root (`net_info/app.py`). Widgets never perform
   network I/O or OS calls directly; they call use cases.
 
 ### 2. Snapshot is the aggregate, collection notes preserve partial success
