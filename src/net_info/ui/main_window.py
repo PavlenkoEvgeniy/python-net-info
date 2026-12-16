@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -30,6 +31,15 @@ from .table import Column, SortableTable
 logger = logging.getLogger(__name__)
 
 POLL_INTERVAL_MS = 100
+
+
+def uses_native_menubar() -> bool:
+    """Return True on platforms where the native Tk menu bar renders reliably.
+
+    Linux desktop environments (notably GNOME under XWayland) may hide the
+    native Tk menu bar, so Linux keeps the embedded menu buttons.
+    """
+    return sys.platform.startswith("win") or sys.platform == "darwin"
 
 
 def _endpoint_or_dash(endpoint) -> str:
@@ -80,7 +90,7 @@ class MainWindow:
         self.root.title(f"{tr('app.title')} {__version__}")
         self.root.geometry(f"{config.window_width}x{config.window_height}")
         self.root.minsize(800, 500)
-        self.root.rowconfigure(2, weight=1)
+        self.root.rowconfigure(1, weight=1)
         self.root.columnconfigure(0, weight=1)
         ttk.Style(self.root).theme_use("clam")
 
@@ -114,10 +124,16 @@ class MainWindow:
     # --- Construction ---
 
     def _build_menu(self) -> None:
-        self._menubar = ttk.Frame(self.root, padding=(4, 2))
-        self._menubar.grid(row=0, column=0, sticky="ew")
+        self._native_menu = uses_native_menubar()
+        if self._native_menu:
+            self._menubar = tk.Menu(self.root, tearoff=0)
+            menu_parent = self._menubar
+        else:
+            self._menubar = ttk.Frame(self.root, padding=(4, 2))
+            self._menubar.grid(row=0, column=0, sticky="ew")
+            menu_parent = self.root
 
-        self._file_menu = tk.Menu(self.root, tearoff=0)
+        self._file_menu = tk.Menu(menu_parent, tearoff=0)
         self._file_menu.add_command(
             label=tr("menu.file.save"), command=self.save_report
         )
@@ -132,19 +148,23 @@ class MainWindow:
         self._file_menu.add_cascade(label=tr("menu.file.language"), menu=language_menu)
         self._file_menu.add_separator()
         self._file_menu.add_command(label=tr("menu.file.exit"), command=self.close)
-        file_button = ttk.Menubutton(
-            self._menubar, text=tr("menu.file"), menu=self._file_menu
-        )
-        file_button.pack(side=tk.LEFT)
+        if self._native_menu:
+            self._menubar.add_cascade(label=tr("menu.file"), menu=self._file_menu)
+        else:
+            ttk.Menubutton(
+                self._menubar, text=tr("menu.file"), menu=self._file_menu
+            ).pack(side=tk.LEFT)
 
-        self._view_menu = tk.Menu(self.root, tearoff=0)
+        self._view_menu = tk.Menu(menu_parent, tearoff=0)
         self._view_menu.add_command(label=tr("menu.view.refresh"), command=self.refresh)
-        view_button = ttk.Menubutton(
-            self._menubar, text=tr("menu.view"), menu=self._view_menu
-        )
-        view_button.pack(side=tk.LEFT)
+        if self._native_menu:
+            self._menubar.add_cascade(label=tr("menu.view"), menu=self._view_menu)
+        else:
+            ttk.Menubutton(
+                self._menubar, text=tr("menu.view"), menu=self._view_menu
+            ).pack(side=tk.LEFT)
 
-        self._help_menu = tk.Menu(self.root, tearoff=0)
+        self._help_menu = tk.Menu(menu_parent, tearoff=0)
         self._help_menu.add_command(
             label=tr("menu.help.check_updates"), command=self.check_updates_now
         )
@@ -155,14 +175,17 @@ class MainWindow:
         )
         self._help_menu.add_separator()
         self._help_menu.add_command(label=tr("menu.help.about"), command=self.show_about)
-        help_button = ttk.Menubutton(
-            self._menubar, text=tr("menu.help"), menu=self._help_menu
-        )
-        help_button.pack(side=tk.LEFT)
+        if self._native_menu:
+            self._menubar.add_cascade(label=tr("menu.help"), menu=self._help_menu)
+            self.root.config(menu=self._menubar)
+        else:
+            ttk.Menubutton(
+                self._menubar, text=tr("menu.help"), menu=self._help_menu
+            ).pack(side=tk.LEFT)
 
     def _build_toolbar(self) -> None:
         toolbar = ttk.Frame(self.root, padding=(8, 6))
-        toolbar.grid(row=1, column=0, sticky="ew")
+        toolbar.grid(row=0, column=0, sticky="ew")
         self.refresh_button = ttk.Button(
             toolbar, text=tr("toolbar.refresh"), command=self.refresh
         )
@@ -174,7 +197,7 @@ class MainWindow:
 
     def _build_status(self) -> None:
         statusbar = ttk.Frame(self.root, padding=(8, 4))
-        statusbar.grid(row=3, column=0, sticky="ew")
+        statusbar.grid(row=2, column=0, sticky="ew")
         self.status_label = ttk.Label(
             statusbar, textvariable=self.status_var, anchor="w"
         )
@@ -182,7 +205,7 @@ class MainWindow:
 
     def _build_tabs(self) -> None:
         self.notebook = ttk.Notebook(self.root)
-        self.notebook.grid(row=2, column=0, sticky="nsew", padx=8, pady=(0, 6))
+        self.notebook.grid(row=1, column=0, sticky="nsew", padx=8, pady=(0, 6))
         self.tables: Dict[str, SortableTable] = {}
         tab_specs = [
             (
