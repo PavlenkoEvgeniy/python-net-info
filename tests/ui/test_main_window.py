@@ -523,3 +523,22 @@ def test_startup_update_check_disabled(tk_root):
     window = make_window(tk_root, store=store, schedule_startup_check=True)
     assert window._startup_check_id is None
     window.close()
+
+
+def test_uses_native_menubar_by_platform(monkeypatch):
+    monkeypatch.setattr(mw.sys, "platform", "win32")
+    assert mw.uses_native_menubar()
+    monkeypatch.setattr(mw.sys, "platform", "darwin")
+    assert mw.uses_native_menubar()
+    monkeypatch.setattr(mw.sys, "platform", "linux")
+    assert not mw.uses_native_menubar()
+
+
+def test_native_menubar_on_windows_and_macos(tk_root, monkeypatch):
+    monkeypatch.setattr(mw, "uses_native_menubar", lambda: True)
+    window = make_window(tk_root)
+    assert window._native_menu
+    assert tk_root.cget("menu")
+    assert window._file_menu.entrycget(0, "state") == "disabled"
+    assert window._menubar.entrycget(0, "label") == tr("menu.file")
+    window.close()
