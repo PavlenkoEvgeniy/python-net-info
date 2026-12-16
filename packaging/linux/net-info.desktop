@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Net Info
+Comment=Inspect network interfaces, routes, DNS, connections, and traffic
+Exec=net-info
+Icon=net-info
+Terminal=false
+Type=Application
+Categories=Network;Monitor;System;
