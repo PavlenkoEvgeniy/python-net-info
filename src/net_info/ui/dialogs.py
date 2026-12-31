@@ -21,12 +21,20 @@ def _family() -> str:
     return str(tkfont.nametofont("TkDefaultFont").actual("family"))
 
 
+def ui_font(size: int, weight: str = ""):
+    """Build a Tk font tuple in the active UI family."""
+    family = _family()
+    if weight:
+        return (family, size, weight)
+    return (family, size)
+
+
 class AboutDialog:
     """About dialog mirroring the sibling product's layout."""
 
     def __init__(self, parent: tk.Misc) -> None:
         self.window = tk.Toplevel(parent)
-        self.window.title(tr("about.title"))
+        self.window.title(tr("about.title", name=config.name))
         self.window.resizable(False, False)
         self.window.transient(parent)
         self.window.withdraw()
@@ -41,7 +49,7 @@ class AboutDialog:
         frame = ttk.Frame(self.window, padding="24")
         frame.pack(fill=tk.BOTH, expand=True)
 
-        photo = load_about_icon(self.window, 128)
+        photo = load_about_icon(self.window)
         if photo is not None:
             logo = tk.Label(frame, image=photo, borderwidth=0)
             logo.image = photo
@@ -50,7 +58,7 @@ class AboutDialog:
         tk.Label(
             frame,
             text=config.name,
-            font=(_family(), 16, "bold"),
+            font=ui_font(16, "bold"),
         ).pack(pady=(0, 8))
         ttk.Label(frame, text=tr("about.version", version=__version__)).pack(
             pady=(0, 14)
@@ -67,7 +75,7 @@ class AboutDialog:
         tk.Label(
             frame,
             text=tr("about.description"),
-            font=(_family(), 9),
+            font=ui_font(9),
             wraplength=380,
             justify=tk.CENTER,
         ).pack(pady=(0, 14))
@@ -151,7 +159,7 @@ class MessageDialog:
         frame.pack(fill=tk.BOTH, expand=True)
         body = ttk.Frame(frame)
         body.pack()
-        tk.Label(body, text=icon_text, fg=color, font=(_family(), 24)).pack(
+        tk.Label(body, text=icon_text, fg=color, font=ui_font(24)).pack(
             side=tk.LEFT, padx=(0, 12)
         )
         ttk.Label(body, text=message, wraplength=360, justify=tk.LEFT).pack(

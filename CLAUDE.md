@@ -36,7 +36,7 @@ them under `xvfb-run -a`.
 Build:
 
 ```bash
-make icon            # regenerate assets/icon.{png,ico,icns}, bundled icon, packaging icon
+make icon            # regenerate assets/icon.{png,ico,icns}, bundled icons, packaging icon
 make pyinstaller     # one-file local build
 ```
 
@@ -91,9 +91,9 @@ infrastructure ───┼──► application ──► domain
   section in fixed order; empty sections render `(none)`; output is UTF-8 with LF.
 - **The icon PNG is loaded by Tk directly.** No Pillow at runtime; `Pillow` is only in
   the dev extra for `tools/generate_icon.py`.
-- **Bundled resources resolve from the package directory.** `src/net_info/icon.png` and
-  `ui/locales/*.json` are declared in `[tool.setuptools.package-data]` and bundled with
-  `--collect-data=net_info`.
+- **Bundled resources resolve from the package directory.** `src/net_info/icon.png`,
+  `src/net_info/about_icon.png`, and `ui/locales/*.json` are declared in
+  `[tool.setuptools.package-data]` and bundled with `--collect-data=net_info`.
 - **Version consistency.** `src/net_info/__init__.py`, `config.AppConfig.version`,
   `pyproject.toml`, and the README heading carry the same version;
   `tests/test_version.py` enforces it.
@@ -117,7 +117,8 @@ infrastructure ───┼──► application ──► domain
 ## Packaging and icons
 
 - Build-time icons: `assets/icon.png` (Linux), `assets/icon.ico` (Windows),
-  `assets/icon.icns` (macOS). The bundled window/About icon is `src/net_info/icon.png`.
+  `assets/icon.icns` (macOS). The bundled window icon is `src/net_info/icon.png`; the
+  96 px About dialog icon is `src/net_info/about_icon.png`.
 - Linux installers are `.deb` and `.rpm` built by `packaging/linux/build_packages.sh`;
   both install `/usr/bin/net-info`, `net-info.desktop`, and a 256 px hicolor icon. The
   RPM spec disables `__os_install_post` so the one-file payload is not stripped.

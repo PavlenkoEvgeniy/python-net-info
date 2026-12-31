@@ -348,6 +348,96 @@ def test_parse_windows_neighbors():
     assert pa.parse_windows_neighbors("null") == ()
 
 
+def test_parse_windows_netstat_routes():
+    text = (
+        "Active Routes:\n"
+        "Network Destination        Netmask          Gateway       Interface  Metric\n"
+        "          0.0.0.0          0.0.0.0      192.168.1.1    192.168.1.100     25\n"
+        "        192.168.1.0    255.255.255.0         On-link     192.168.1.100    281\n"
+        "        127.0.0.1  255.255.255.255         On-link         127.0.0.1    331\n"
+        "         10.1.0.0       255.0.0.0           0.0.0.0       10.1.0.5\n"
+        "       10.0.0.0      255.0.255.0         0.0.0.0       10.0.0.1\n"
+        "short\n"
+        "IPv6 Route Table\n"
+        "Active Routes:\n"
+        " If Metric Network Destination      Gateway\n"
+        "  4    281 ::/0                     fe80::1%4\n"
+        "  4    281 ::1/128                  On-link\n"
+        "  4    281 2001:db8::/32            ::\n"
+        "  4    281 garbage line here\n"
+    )
+    routes = pa.parse_windows_netstat_routes(text)
+    assert routes == (
+        Route("default", "192.168.1.1", "192.168.1.100", 25, "", "IPv4"),
+        Route("192.168.1.0/24", "", "192.168.1.100", 281, "", "IPv4"),
+        Route("127.0.0.1/32", "", "127.0.0.1", 331, "", "IPv4"),
+        Route("10.0.0.0/8", "", "10.1.0.5", None, "", "IPv4"),
+        Route("default", "fe80::1", "4", 281, "", "IPv6"),
+        Route("::1/128", "", "4", 281, "", "IPv6"),
+        Route("2001:db8::/32", "", "4", 281, "", "IPv6"),
+    )
+    assert pa.parse_windows_netstat_routes("") == ()
+
+
+def test_parse_windows_ipconfig_dns_english_and_russian():
+    text = (
+        "Windows IP Configuration\n"
+        "   Host Name . . . . . . . . . . . . : DESKTOP\n"
+        "\n"
+        "Ethernet adapter Ethernet:\n"
+        "   Connection-specific DNS Suffix  . : lan\n"
+        "   DNS Servers . . . . . . . . . . . : 192.168.1.1\n"
+        "                                       192.168.1.2\n"
+        "                                       fec0:0:0:ffff::1%1\n"
+        "   Primary DNS Suffix  . . . . . . . : corp.local\n"
+        "   DNS Suffix Search List. . . . . . : corp.local, lan\n"
+        "   DNS Enabled For WINS Resolution  . : No\n"
+        "   Register this connection's addresses in DNS : Yes\n"
+        "   NetBIOS over Tcpip . . . . . . . . : Enabled\n"
+        "   no colon line\n"
+        "\n"
+        "Адаптер Ethernet:\n"
+        "   DNS-серверы . . . . . . . . . . . : 10.0.0.1\n"
+        "   DNS-суффикс подключения . . . . . : home.lan\n"
+        "   Список поиска DNS-суффиксов . . . : home.lan, lab.lan\n"
+        "   DNS-серверы . . . . . . . . . . . :\n"
+    )
+    assert pa.parse_windows_ipconfig_dns(text) == DnsConfig(
+        ("192.168.1.1", "192.168.1.2", "fec0:0:0:ffff::1%1", "10.0.0.1"),
+        ("lan", "corp.local", "home.lan", "lab.lan"),
+    )
+    assert pa.parse_windows_ipconfig_dns("") == DnsConfig()
+
+
+def test_parse_windows_arp():
+    text = (
+        "Interface: 192.168.1.100 --- 0x5\n"
+        "  Internet Address      Physical Address      Type\n"
+        "  192.168.1.1           a4-2b-8c-11-22-33     dynamic\n"
+        "  192.168.1.255         ff-ff-ff-ff-ff-ff     static\n"
+        "  192.168.1.52          aa-bb-cc-dd-ee-02     other\n"
+        "  192.168.1.51          aa-bb-cc-dd-ee-01\n"
+        "  bad-address           aa-bb-cc-dd-ee-ff     dynamic\n"
+        "  192.168.1.50          not-a-mac             dynamic\n"
+        "  short\n"
+        "  ---\n"
+        "\n"
+        "Интерфейс: 10.0.0.5 --- 0x9\n"
+        "  IP-адрес              Физический адрес      Тип\n"
+        "  10.0.0.1              aa-bb-cc-dd-ee-ff     динамический\n"
+        "  10.0.0.2              aa-bb-cc-dd-ee-00     статический\n"
+    )
+    assert pa.parse_windows_arp(text) == (
+        Neighbor("192.168.1.1", "a4:2b:8c:11:22:33", "192.168.1.100", "dynamic"),
+        Neighbor("192.168.1.255", "ff:ff:ff:ff:ff:ff", "192.168.1.100", "static"),
+        Neighbor("192.168.1.52", "aa:bb:cc:dd:ee:02", "192.168.1.100", "other"),
+        Neighbor("192.168.1.51", "aa:bb:cc:dd:ee:01", "192.168.1.100", ""),
+        Neighbor("10.0.0.1", "aa:bb:cc:dd:ee:ff", "10.0.0.5", "dynamic"),
+        Neighbor("10.0.0.2", "aa:bb:cc:dd:ee:00", "10.0.0.5", "static"),
+    )
+    assert pa.parse_windows_arp("") == ()
+
+
 def test_parse_netsh_wifi_english():
     text = (
         "There is 1 interface on the system:\n"

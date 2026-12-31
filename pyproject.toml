@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "net-info"
-version = "0.1.1"
+version = "0.2.0"
 description = "Show network interfaces, routes, DNS, connections, and traffic counters"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -53,7 +53,7 @@ net-info = "net_info.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-net_info = ["icon.png", "ui/locales/*.json"]
+net_info = ["icon.png", "about_icon.png", "ui/locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

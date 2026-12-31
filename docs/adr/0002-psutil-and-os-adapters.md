@@ -22,8 +22,9 @@ remaining sections as small pure parsers over platform data:
   `/proc/net/arp`, `iw dev` / `iw dev <if> link` with an `nmcli` fallback.
 - macOS: `netstat -rn`, `scutil --dns`, `arp -an`, `networksetup`.
 - Windows: PowerShell `Get-NetRoute`, `Get-DnsClientServerAddress` /
-  `Get-DnsClientGlobalSetting`, `Get-NetNeighbor` as JSON, and
-  `netsh wlan show interfaces` (English/Russian labels).
+  `Get-DnsClientGlobalSetting`, `Get-NetNeighbor` as JSON, with fallbacks to
+  `netstat -rn`, `ipconfig /all`, and `arp -a` when PowerShell is blocked or its
+  output cannot be parsed; and `netsh wlan show interfaces` (English/Russian labels).
 
 Every section is wrapped so an exception becomes a `CollectionNote` and an empty section.
 Wi-Fi is best effort and never produces an error note. Command execution is isolated in
@@ -39,6 +40,9 @@ Wi-Fi is best effort and never produces an error note. Command execution is isol
   label is unexpected, Wi-Fi links are simply absent.
 - Unprivileged runs may show fewer PIDs/connections on some systems; the UI reports
   access errors as notes instead of escalating privileges.
+- On locked-down Windows machines where PowerShell is blocked, routes, DNS, and
+  neighbours still come from legacy commands; only when both attempts fail is a note
+  recorded, naming both failure reasons.
 
 ## Alternatives considered
 

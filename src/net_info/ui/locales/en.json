@@ -101,7 +101,7 @@
   "dialog.save.title": "Save Network Report",
   "dialog.save.filetype_txt": "Text files",
   "dialog.save.filetype_all": "All files",
-  "about.title": "About Net Info",
+  "about.title": "About {name}",
   "about.version": "Version {version}",
   "about.license": "License: MIT",
   "about.copyright": "Copyright © 2026 Pavlenko Evgeniy",

@@ -422,6 +422,138 @@ def parse_windows_neighbors(text: str) -> Tuple[Neighbor, ...]:
     return tuple(neighbors)
 
 
+def _is_ip_address(value: str) -> bool:
+    """Return whether ``value`` is an IPv4/IPv6 address, ignoring a zone id."""
+    try:
+        ipaddress.ip_address(value.split("%", 1)[0])
+    except ValueError:
+        return False
+    return True
+
+
+def parse_windows_netstat_routes(text: str) -> Tuple[Route, ...]:
+    """Parse Windows ``netstat -rn`` IPv4 and IPv6 route tables."""
+    routes: List[Route] = []
+    for raw_line in text.splitlines():
+        fields = raw_line.split()
+        if len(fields) < 4:
+            continue
+        if _is_ip_address(fields[0]) and _is_ip_address(fields[1]):
+            try:
+                network = ipaddress.IPv4Network(f"{fields[0]}/{fields[1]}", strict=False)
+            except ValueError:
+                continue
+            destination = "default" if network.prefixlen == 0 else str(network)
+            gateway = (
+                fields[2]
+                if _is_ip_address(fields[2]) and fields[2] != "0.0.0.0"
+                else ""
+            )
+            metric = int(fields[4]) if len(fields) >= 5 and fields[4].isdigit() else None
+            routes.append(
+                Route(
+                    destination=destination,
+                    gateway=gateway,
+                    interface=fields[3],
+                    metric=metric,
+                    flags="",
+                    family="IPv4",
+                )
+            )
+            continue
+        if fields[0].isdigit() and fields[1].isdigit() and ":" in fields[2]:
+            destination = "default" if fields[2] == "::/0" else fields[2]
+            gateway = ""
+            if _is_ip_address(fields[3]) and fields[3] != "::":
+                gateway = fields[3].split("%", 1)[0]
+            routes.append(
+                Route(
+                    destination=destination,
+                    gateway=gateway,
+                    interface=fields[0],
+                    metric=int(fields[1]),
+                    flags="",
+                    family="IPv6",
+                )
+            )
+    return tuple(routes)
+
+
+_IPCONFIG_IGNORED_DNS_KEYS = ("enabled", "wins", "registration")
+_IPCONFIG_BOOLEAN_VALUES = {"yes", "no", "true", "false", "да", "нет"}
+
+
+def parse_windows_ipconfig_dns(text: str) -> DnsConfig:
+    """Parse DNS servers and suffixes from Windows ``ipconfig /all`` output."""
+    servers: List[str] = []
+    search: List[str] = []
+    in_servers = False
+    for raw_line in text.splitlines():
+        stripped = raw_line.strip()
+        if not stripped:
+            in_servers = False
+            continue
+        tokens = stripped.split()
+        if in_servers and all(_is_ip_address(token) for token in tokens):
+            servers.extend(tokens)
+            continue
+        key, separator, value = raw_line.partition(":")
+        if not separator:
+            in_servers = False
+            continue
+        normalized_key = key.rstrip(" .").strip().lower()
+        clean_value = value.strip()
+        if "dns" not in normalized_key:
+            in_servers = False
+            continue
+        value_tokens = clean_value.split()
+        if value_tokens and all(_is_ip_address(token) for token in value_tokens):
+            servers.extend(value_tokens)
+            in_servers = True
+            continue
+        in_servers = False
+        if any(ignored in normalized_key for ignored in _IPCONFIG_IGNORED_DNS_KEYS):
+            continue
+        if not clean_value or clean_value.lower() in _IPCONFIG_BOOLEAN_VALUES:
+            continue
+        for item in clean_value.replace(",", " ").split():
+            search.append(item)
+    return DnsConfig(servers=_unique(servers), search_domains=_unique(search))
+
+
+def parse_windows_arp(text: str) -> Tuple[Neighbor, ...]:
+    """Parse Windows ``arp -a`` output with interface sections."""
+    neighbors: List[Neighbor] = []
+    interface = ""
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if "---" in line and ":" in line:
+            interface = line.partition(":")[2].split("---", 1)[0].strip()
+            continue
+        fields = line.split()
+        if len(fields) < 2 or not _is_ip_address(fields[0]):
+            continue
+        mac = normalize_mac(fields[1])
+        if not mac:
+            continue
+        state = fields[2].lower() if len(fields) >= 3 else ""
+        if state in ("dynamic", "динамический"):
+            state = "dynamic"
+        elif state in ("static", "статический"):
+            state = "static"
+        neighbors.append(
+            Neighbor(
+                address=fields[0],
+                mac_address=mac,
+                interface=interface,
+                state=state,
+            )
+        )
+    return tuple(neighbors)
+
+
 _NETSH_NAME_KEYS = {"name", "имя"}
 _NETSH_STATE_KEYS = {"state", "состояние"}
 _NETSH_SSID_KEYS = {"ssid", "имя ssid"}

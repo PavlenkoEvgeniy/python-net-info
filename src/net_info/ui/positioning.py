@@ -2,29 +2,47 @@
 
 from __future__ import annotations
 
-import re
-from typing import Tuple
-
-_GEOMETRY_RE = re.compile(r"^(\d+)x(\d+)([+-]\d+)([+-]\d+)$")
+from typing import Optional, Tuple
 
 
-def centered_geometry(
-    parent_geometry: str, window_width: int, window_height: int
+def centered_origin(
+    container_size: Tuple[int, int], window_size: Tuple[int, int]
 ) -> Tuple[int, int]:
-    """Compute the top-left corner for a window centered on the parent."""
-    match = _GEOMETRY_RE.match(parent_geometry or "")
-    if match is None:
-        return 0, 0
-    parent_w, parent_h, parent_x, parent_y = (int(part) for part in match.groups())
-    x = parent_x + (parent_w - window_width) // 2
-    y = parent_y + (parent_h - window_height) // 2
-    return max(0, x), max(0, y)
+    """Compute the origin that centers a window inside a container."""
+    x = (container_size[0] - window_size[0]) // 2
+    y = (container_size[1] - window_size[1]) // 2
+    return x, y
 
 
-def center_over_parent(window, parent) -> None:
-    """Place ``window`` centered over ``parent``."""
+def center_over_parent(
+    *,
+    window,
+    parent,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+) -> None:
+    """Position a window centered over its parent window.
+
+    Arguments are keyword-only on purpose: swapping the window and its
+    parent moves the main window instead of the dialog.
+    """
     window.update_idletasks()
-    width = window.winfo_reqwidth()
-    height = window.winfo_reqheight()
-    x, y = centered_geometry(parent.winfo_geometry(), width, height)
-    window.geometry(f"+{x}+{y}")
+    w = width if width is not None else window.winfo_reqwidth()
+    h = height if height is not None else window.winfo_reqheight()
+    x, y = centered_origin((parent.winfo_width(), parent.winfo_height()), (w, h))
+    x += parent.winfo_rootx()
+    y += parent.winfo_rooty()
+    window.geometry(f"{w}x{h}+{x}+{y}")
+    _align_client(window, x, y, w, h)
+
+
+def _align_client(window, x: int, y: int, width: int, height: int) -> None:
+    """Correct for window managers that position the frame, not the client."""
+    window.update()
+    if not window.winfo_ismapped():
+        return
+    error_x = x - window.winfo_rootx()
+    error_y = y - window.winfo_rooty()
+    if error_x or error_y:
+        window.geometry(f"{width}x{height}+{x + error_x}+{y + error_y}")
+        window.update()
