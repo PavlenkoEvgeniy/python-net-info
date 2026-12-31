@@ -1,6 +1,7 @@
 import tkinter as tk
 
 from net_info import __author__, __email__, __version__
+from net_info.config import config
 from net_info.domain.release import UpdateInfo
 from net_info.ui import dialogs
 from net_info.ui.dialogs import AboutDialog, MessageDialog, UpdateDialog
@@ -23,7 +24,8 @@ def _texts(widget):
 def test_about_dialog_content_and_close(tk_root):
     dialog = AboutDialog(tk_root)
     tk_root.update_idletasks()
-    assert dialog.window.title() == tr("about.title")
+    assert dialog.window.title() == tr("about.title", name=config.name)
+    assert dialog.window.title() == f"About {config.name}"
     texts = " | ".join(_texts(dialog.window))
     assert "Net Info" in texts
     assert f"Version {__version__}" in texts
@@ -37,7 +39,7 @@ def test_about_dialog_content_and_close(tk_root):
 
 
 def test_about_dialog_without_icon(tk_root, monkeypatch):
-    monkeypatch.setattr(dialogs, "load_about_icon", lambda master, size: None)
+    monkeypatch.setattr(dialogs, "load_about_icon", lambda master, size=96: None)
     dialog = AboutDialog(tk_root)
     tk_root.update_idletasks()
     assert dialog.window.winfo_exists()

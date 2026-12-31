@@ -44,8 +44,11 @@ from .platform_adapters import (
     parse_proc_route,
     parse_resolv_conf,
     parse_scutil_dns,
+    parse_windows_arp,
     parse_windows_dns,
+    parse_windows_ipconfig_dns,
     parse_windows_neighbors,
+    parse_windows_netstat_routes,
     parse_windows_routes,
 )
 
@@ -276,15 +279,39 @@ def _collect_traffic(psutil_module: Any) -> Tuple[TrafficCounters, ...]:
     return tuple(result)
 
 
+def _with_fallback(
+    primary: Callable[[], Any], fallback: Callable[[], Any]
+) -> Any:
+    """Try the preferred command, then a legacy fallback on failure."""
+    try:
+        return primary()
+    except (CommandError, ValueError) as primary_error:
+        try:
+            return fallback()
+        except Exception as fallback_error:
+            primary_message = str(primary_error) or primary_error.__class__.__name__
+            fallback_message = str(fallback_error) or fallback_error.__class__.__name__
+            raise CommandError(
+                f"{primary_message}; fallback failed: {fallback_message}"
+            ) from fallback_error
+
+
 def _collect_routes(
     platform_name: str, runner: CommandRunner, proc_root: Path
 ) -> Tuple[Route, ...]:
     if platform_name.startswith("win"):
-        output = runner.run(
-            [*POWERSHELL_ARGS, WINDOWS_ROUTES_SCRIPT],
-            timeout=COMMAND_TIMEOUT_SECONDS,
-        )
-        return parse_windows_routes(output)
+        def primary() -> Tuple[Route, ...]:
+            output = runner.run(
+                [*POWERSHELL_ARGS, WINDOWS_ROUTES_SCRIPT],
+                timeout=COMMAND_TIMEOUT_SECONDS,
+            )
+            return parse_windows_routes(output)
+
+        def fallback() -> Tuple[Route, ...]:
+            output = runner.run(["netstat", "-rn"], timeout=COMMAND_TIMEOUT_SECONDS)
+            return parse_windows_netstat_routes(output)
+
+        return _with_fallback(primary, fallback)
     if platform_name == "darwin":
         ipv4 = runner.run(["netstat", "-rn", "-f", "inet"])
         ipv6 = runner.run(["netstat", "-rn", "-f", "inet6"])
@@ -303,11 +330,18 @@ def _collect_dns(
     platform_name: str, runner: CommandRunner, resolv_conf: Path
 ) -> DnsConfig:
     if platform_name.startswith("win"):
-        output = runner.run(
-            [*POWERSHELL_ARGS, WINDOWS_DNS_SCRIPT],
-            timeout=COMMAND_TIMEOUT_SECONDS,
-        )
-        return parse_windows_dns(output)
+        def primary() -> DnsConfig:
+            output = runner.run(
+                [*POWERSHELL_ARGS, WINDOWS_DNS_SCRIPT],
+                timeout=COMMAND_TIMEOUT_SECONDS,
+            )
+            return parse_windows_dns(output)
+
+        def fallback() -> DnsConfig:
+            output = runner.run(["ipconfig", "/all"], timeout=COMMAND_TIMEOUT_SECONDS)
+            return parse_windows_ipconfig_dns(output)
+
+        return _with_fallback(primary, fallback)
     if platform_name == "darwin":
         return parse_scutil_dns(runner.run(["scutil", "--dns"]))
     if resolv_conf.exists():
@@ -319,11 +353,18 @@ def _collect_neighbors(
     platform_name: str, runner: CommandRunner, proc_root: Path
 ) -> Tuple[Neighbor, ...]:
     if platform_name.startswith("win"):
-        output = runner.run(
-            [*POWERSHELL_ARGS, WINDOWS_NEIGHBORS_SCRIPT],
-            timeout=COMMAND_TIMEOUT_SECONDS,
-        )
-        return parse_windows_neighbors(output)
+        def primary() -> Tuple[Neighbor, ...]:
+            output = runner.run(
+                [*POWERSHELL_ARGS, WINDOWS_NEIGHBORS_SCRIPT],
+                timeout=COMMAND_TIMEOUT_SECONDS,
+            )
+            return parse_windows_neighbors(output)
+
+        def fallback() -> Tuple[Neighbor, ...]:
+            output = runner.run(["arp", "-a"], timeout=COMMAND_TIMEOUT_SECONDS)
+            return parse_windows_arp(output)
+
+        return _with_fallback(primary, fallback)
     if platform_name == "darwin":
         return parse_arp_an(runner.run(["arp", "-an"]))
     arp_path = proc_root / "net" / "arp"

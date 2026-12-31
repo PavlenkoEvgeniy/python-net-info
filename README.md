@@ -29,7 +29,9 @@ window and saves a complete plain-text report. Built with Python and Tkinter.
 
 Collection is read-only: Net Info never changes network configuration and never asks
 for administrator privileges. If a section needs privileges or an OS tool is missing,
-that section is empty and a note appears in the Summary tab and in the report.
+that section is empty and a note appears in the Summary tab and in the report. On
+Windows, routes, DNS, and neighbors use PowerShell when available and automatically
+fall back to `netstat`, `ipconfig`, and `arp` when PowerShell is blocked by a policy.
 
 ## 🖼️ Screenshot
 
@@ -175,7 +177,7 @@ and `pyproject.toml`; `tests/test_version.py` fails if they disagree.
 
 ## ℹ️ About
 
-- **Version:** 0.1.1
+- **Version:** 0.2.0
 - **License:** MIT
 - **Author:** Pavlenko Evgeniy
 - **Email:** [pavlenkoevgeniy85@gmail.com](mailto:pavlenkoevgeniy85@gmail.com)

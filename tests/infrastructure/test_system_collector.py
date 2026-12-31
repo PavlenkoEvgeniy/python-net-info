@@ -450,6 +450,65 @@ def test_collect_neighbors_platforms(tmp_path):
     assert runner.calls[0][0] == [*sc.POWERSHELL_ARGS, sc.WINDOWS_NEIGHBORS_SCRIPT]
 
 
+def test_windows_sections_fall_back_to_legacy_commands(tmp_path):
+    def handler(args):
+        if args[0] == "powershell":
+            raise CommandError("no powershell")
+        if args == ["netstat", "-rn"]:
+            return (
+                "Network Destination Netmask Gateway Interface Metric\n"
+                " 0.0.0.0 0.0.0.0 192.168.1.1 192.168.1.10 25\n"
+            )
+        if args == ["ipconfig", "/all"]:
+            return (
+                "   DNS Servers . . . . . . . . : 1.1.1.1\n"
+                "   DNS Suffix Search List . . . : lan\n"
+            )
+        if args == ["arp", "-a"]:
+            return (
+                "Interface: 192.168.1.10 --- 0x5\n"
+                "  Internet Address Physical Address Type\n"
+                "  192.168.1.1 aa-bb-cc-dd-ee-ff dynamic\n"
+            )
+        raise AssertionError(args)
+
+    runner = FakeRunner(handler)
+    assert sc._collect_routes("win32", runner, tmp_path) == (
+        Route("default", "192.168.1.1", "192.168.1.10", 25, "", "IPv4"),
+    )
+    assert sc._collect_dns("win32", runner, tmp_path) == DnsConfig(("1.1.1.1",), ("lan",))
+    assert sc._collect_neighbors("win32", runner, tmp_path) == (
+        sc.Neighbor("192.168.1.1", "aa:bb:cc:dd:ee:ff", "192.168.1.10", "dynamic"),
+    )
+    assert [call[0] for call in runner.calls] == [
+        [*sc.POWERSHELL_ARGS, sc.WINDOWS_ROUTES_SCRIPT],
+        ["netstat", "-rn"],
+        [*sc.POWERSHELL_ARGS, sc.WINDOWS_DNS_SCRIPT],
+        ["ipconfig", "/all"],
+        [*sc.POWERSHELL_ARGS, sc.WINDOWS_NEIGHBORS_SCRIPT],
+        ["arp", "-a"],
+    ]
+
+
+def test_windows_unparseable_primary_output_falls_back(tmp_path):
+    def handler(args):
+        if args[0] == "powershell":
+            return "not json"
+        return "0.0.0.0 0.0.0.0 192.168.1.1 192.168.1.10 25\n"
+
+    routes = sc._collect_routes("win32", FakeRunner(handler), tmp_path)
+    assert routes == (Route("default", "192.168.1.1", "192.168.1.10", 25, "", "IPv4"),)
+
+
+def test_with_fallback_reports_class_names_for_empty_messages():
+    def fail_empty():
+        raise CommandError("")
+
+    with pytest.raises(CommandError) as excinfo:
+        sc._with_fallback(fail_empty, fail_empty)
+    assert str(excinfo.value) == "CommandError; fallback failed: CommandError"
+
+
 def test_collect_wifi_windows_and_failure():
     text = (
         "    Name : Wi-Fi\n"
@@ -626,7 +685,10 @@ def test_collector_records_section_failures(tmp_path, sample_host):
         "DNS",
         "Neighbors",
     ]
-    assert all(note.message == "no powershell" for note in win_result.notes)
+    assert all(
+        note.message == "no powershell; fallback failed: no powershell"
+        for note in win_result.notes
+    )
 
 
 def test_collector_default_construction():
