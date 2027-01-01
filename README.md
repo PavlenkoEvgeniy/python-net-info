@@ -177,7 +177,7 @@ and `pyproject.toml`; `tests/test_version.py` fails if they disagree.
 
 ## ℹ️ About
 
-- **Version:** 0.2.0
+- **Version:** 0.2.1
 - **License:** MIT
 - **Author:** Pavlenko Evgeniy
 - **Email:** [pavlenkoevgeniy85@gmail.com](mailto:pavlenkoevgeniy85@gmail.com)
