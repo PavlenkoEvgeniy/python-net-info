@@ -46,6 +46,24 @@ configured product name.
 - **THEN** the dialog is centered over the main window and its client area is aligned
   with its requested size
 
+#### Scenario: Labels blend into the dialog background
+- **WHEN** the dialog is built under the ttk `clam` theme
+- **THEN** the icon, product name, and description labels use the ttk frame background
+  colour, with no grey rectangles behind them
+
+### Requirement: Message dialogs show an icon and message
+
+Message dialogs SHALL present an error, warning, or info icon next to the message text
+and an OK button, centered over the parent window.
+
+#### Scenario: Message content
+- **WHEN** a message dialog is shown
+- **THEN** the icon, message text, and OK button are visible and OK closes the dialog
+
+#### Scenario: Icon label background
+- **WHEN** a message dialog is shown under the ttk `clam` theme
+- **THEN** the icon label uses the ttk frame background colour
+
 ### Requirement: Interface language is English or Russian
 
 All user-visible strings SHALL come from a translation catalog. The application SHALL

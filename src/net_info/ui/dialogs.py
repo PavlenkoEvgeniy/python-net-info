@@ -17,6 +17,14 @@ from .positioning import center_over_parent
 logger = logging.getLogger(__name__)
 
 
+def _dialog_background(widget: tk.Misc) -> str:
+    """Return the active ttk frame background for plain tk.Label widgets."""
+    return (
+        ttk.Style(widget).lookup("TFrame", "background")
+        or widget.cget("background")
+    )
+
+
 def _family() -> str:
     return str(tkfont.nametofont("TkDefaultFont").actual("family"))
 
@@ -48,10 +56,13 @@ class AboutDialog:
     def _create_content(self) -> None:
         frame = ttk.Frame(self.window, padding="24")
         frame.pack(fill=tk.BOTH, expand=True)
+        background = _dialog_background(frame)
 
         photo = load_about_icon(self.window)
         if photo is not None:
-            logo = tk.Label(frame, image=photo, borderwidth=0)
+            logo = tk.Label(
+                frame, image=photo, borderwidth=0, background=background
+            )
             logo.image = photo
             logo.pack(pady=(0, 4))
 
@@ -59,6 +70,7 @@ class AboutDialog:
             frame,
             text=config.name,
             font=ui_font(16, "bold"),
+            background=background,
         ).pack(pady=(0, 8))
         ttk.Label(frame, text=tr("about.version", version=__version__)).pack(
             pady=(0, 14)
@@ -78,6 +90,7 @@ class AboutDialog:
             font=ui_font(9),
             wraplength=380,
             justify=tk.CENTER,
+            background=background,
         ).pack(pady=(0, 14))
         self.close_button = ttk.Button(
             frame, text=tr("about.close"), command=self.window.destroy
@@ -159,9 +172,13 @@ class MessageDialog:
         frame.pack(fill=tk.BOTH, expand=True)
         body = ttk.Frame(frame)
         body.pack()
-        tk.Label(body, text=icon_text, fg=color, font=ui_font(24)).pack(
-            side=tk.LEFT, padx=(0, 12)
-        )
+        tk.Label(
+            body,
+            text=icon_text,
+            fg=color,
+            font=ui_font(24),
+            background=_dialog_background(body),
+        ).pack(side=tk.LEFT, padx=(0, 12))
         ttk.Label(body, text=message, wraplength=360, justify=tk.LEFT).pack(
             side=tk.LEFT
         )

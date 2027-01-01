@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import ttk
 
 from net_info import __author__, __email__, __version__
 from net_info.config import config
@@ -21,6 +22,15 @@ def _texts(widget):
     return values
 
 
+def _tk_labels(widget):
+    labels = []
+    if isinstance(widget, tk.Label):
+        labels.append(widget)
+    for child in widget.winfo_children():
+        labels.extend(_tk_labels(child))
+    return labels
+
+
 def test_about_dialog_content_and_close(tk_root):
     dialog = AboutDialog(tk_root)
     tk_root.update_idletasks()
@@ -33,6 +43,10 @@ def test_about_dialog_content_and_close(tk_root):
     assert f"Author: {__author__}" in texts
     assert f"Email: {__email__}" in texts
     assert tr("about.description") in texts
+    expected_bg = ttk.Style(tk_root).lookup("TFrame", "background")
+    labels = _tk_labels(dialog.window)
+    assert len(labels) >= 3
+    assert all(str(label.cget("background")) == expected_bg for label in labels)
     dialog.close_button.invoke()
     tk_root.update_idletasks()
     assert not dialog.window.winfo_exists()
@@ -94,6 +108,9 @@ def test_message_dialog_levels(tk_root):
         tk_root.update_idletasks()
         assert dialog.window.title() == "Title"
         assert "Message body" in _texts(dialog.window)
+        expected_bg = ttk.Style(tk_root).lookup("TFrame", "background")
+        for label in _tk_labels(dialog.window):
+            assert str(label.cget("background")) == expected_bg
         dialog.ok_button.invoke()
         tk_root.update_idletasks()
         assert not dialog.window.winfo_exists()
